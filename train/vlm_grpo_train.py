@@ -229,6 +229,7 @@ def main(script_args, training_args, model_args) -> None:
     trainer = VLM3D_GRPOTrainer(
         model=model,
         args=training_args,
+        trust_remote_code=model_args.trust_remote_code,
         reward_funcs=reward_functions,
         train_dataset=train_dataset,
         processing_class=processor,

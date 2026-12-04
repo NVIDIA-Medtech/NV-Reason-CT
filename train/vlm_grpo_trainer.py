@@ -102,7 +102,8 @@ def prepare_image_messages(messages: list[dict[str, Any]], num_images: int = 1) 
 
 
 class VLM3D_GRPOTrainer(GRPOTrainer):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, trust_remote_code: bool = False, **kwargs):
+        """Use the caller's explicit remote-code permission for the reference model."""
         training_args = kwargs.get("args")
         policy_model = kwargs.get("model")
         needs_vlm3d_reference = (
@@ -132,7 +133,6 @@ class VLM3D_GRPOTrainer(GRPOTrainer):
             policy_revision = getattr(policy_model.config, "_commit_hash", None)
             reference_model_defaults = {
                 "dtype": policy_dtype,
-                "trust_remote_code": True,
                 "attn_implementation": (
                     policy_attn_implementation or "flash_attention_2"
                 ),
@@ -143,6 +143,9 @@ class VLM3D_GRPOTrainer(GRPOTrainer):
             def create_vlm3d_reference_model(model_id, **model_kwargs):
                 for key, value in reference_model_defaults.items():
                     model_kwargs.setdefault(key, value)
+                # The operator's permission takes precedence over TRL's
+                # model-init kwargs as well as reference-model defaults.
+                model_kwargs["trust_remote_code"] = trust_remote_code
                 return policy_model_class.from_pretrained(
                     model_id,
                     **model_kwargs,
